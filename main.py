@@ -21,6 +21,19 @@ Room scent only: never on skin, do not drink, never leave unattended; keep pot a
 
 MAX_CHARS = 800
 
+# Dry blend in grams; audited below so the recipe's arithmetic can
+# never drift from the 71 g / 100.0% split quoted in the docstring.
+DRY_BLEND_G = {
+    "coffee": 30,
+    "rice": 15,
+    "vanilla": 3,
+    "orange peel": 6,
+    "cardamom": 1,
+    "cocoa": 5,
+    "brown sugar": 10,
+    "salt": 1,
+}
+
 
 def validate(text):
     if not text.strip():
@@ -36,6 +49,15 @@ def validate(text):
     for needle in ("vanilla", "coffee", "room only", "never on skin"):
         if needle not in text.lower():
             raise ValueError("entry missing brief element: %s" % needle)
+    total = sum(DRY_BLEND_G.values())
+    if total != 71:
+        raise ValueError("dry blend must total 71 g, got %d" % total)
+    shares = [round(grams / total * 100, 1) for grams in DRY_BLEND_G.values()]
+    if abs(sum(shares) - 100.0) > 0.05:
+        raise ValueError("dry blend shares must close to 100%%: %r" % shares)
+    for ingredient, grams in DRY_BLEND_G.items():
+        if "%d g" % grams not in text:
+            raise ValueError("entry missing %d g of %s" % (grams, ingredient))
     return text
 
 
